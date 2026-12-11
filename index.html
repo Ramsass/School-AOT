@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scout Regiment — ODM Training</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,Helvetica,sans-serif}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #000}
+  #top{position:absolute;left:22px;top:18px;font-weight:700;letter-spacing:2px;font-size:13px;color:#d8e8ef}
+  #mission{position:absolute;left:22px;top:45px;font-size:12px;color:#c6d5db}
+  #stats{position:absolute;right:22px;top:18px;text-align:right;font-size:13px;line-height:1.8}
+  #hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#071018c9;border:1px solid #ffffff40;border-radius:9px;padding:10px 16px;font-size:12px;white-space:nowrap}
+  #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#ffffffb0}
+  #mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;touch-action:none}
+  #stick{position:absolute;left:20px;bottom:22px;width:126px;height:126px;border:2px solid #ffffff88;border-radius:50%;background:#0b182899;pointer-events:auto;touch-action:none}
+  #knob{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#d9e8edcc;border:1px solid #fff}
+  .mbtn{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #ffffff99;background:#142733dd;color:white;border-radius:50%;width:66px;height:66px;padding:0;font-size:10px}
+  #jump{right:22px;bottom:25px} #boost{right:98px;bottom:95px}
+  #hook1{right:102px;bottom:20px} #hook2{right:22px;bottom:103px}
+  #slash{right:22px;bottom:181px}
+  @media (pointer:coarse){#mobile{display:block}#hint{bottom:158px;font-size:10px;white-space:normal;text-align:center;max-width:65vw}#top{font-size:10px}#mission{font-size:10px;max-width:55vw}#stats{font-size:11px}}
+  canvas{touch-action:none}
+  #intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#08121ddd,#08121d99);z-index:5}
+  #panel{max-width:520px;margin:20px;padding:28px;background:#101f2beF;border:1px solid #9bb9c455;border-radius:14px;box-shadow:0 20px 80px #0009}
+  h1{margin:0 0 8px;font-size:30px;letter-spacing:2px}
+  p{color:#c4d3db;line-height:1.5;font-size:14px}
+  button{background:#d7e7ed;color:#14232c;border:0;border-radius:8px;padding:12px 20px;font-weight:800;cursor:pointer;font-size:14px}
+  #small{font-size:11px;color:#9eb2bd;margin-top:12px}
+  #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:18px;font-weight:bold;color:#fff;opacity:0;transition:opacity .2s}
+  #mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;touch-action:none}
+  #stick{position:absolute;left:22px;bottom:24px;width:126px;height:126px;border:2px solid #ffffff80;border-radius:50%;background:#07101855;pointer-events:auto;touch-action:none}
+  #knob{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#dceaf0bb;border:1px solid #fff}
+  .mbtn{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #ffffff99;background:#102431bb;color:white;border-radius:50%;width:66px;height:66px;font-size:11px;font-weight:800;letter-spacing:.3px}
+  #jump{right:22px;bottom:28px} #boost{right:98px;bottom:105px} #hook1{right:22px;bottom:185px} #hook2{right:98px;bottom:250px} #slash{right:98px;bottom:28px}
+  @media (pointer:coarse), (max-width:800px){
+    #mobile{display:block} #hint{bottom:8px;font-size:10px;padding:7px 10px;max-width:55%;white-space:normal;text-align:center}
+    #top{font-size:10px;left:12px;top:10px} #mission{font-size:10px;left:12px;top:30px;max-width:55%}
+    #stats{right:12px;top:10px;font-size:11px}
+    #cross{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div id="intro"><div id="panel">
+  <div style="font-size:11px;letter-spacing:3px;color:#9ebac8;margin-bottom:12px">SCOUT REGIMENT • TRAINING GROUNDS</div>
+  <h1>ODM TRAINING</h1>
+  <p>Humanity's walls are behind you. Get across the district, practice your ODM gear, and take down the Titans.</p>
+  <p><b>Controls</b><br>WASD — move · Mouse — look<br>Space — jump / reel upward · Shift — boost<br>Left click — grapple toward the aim point<br>Right click — second grapple · E — slash nearby Titan</p>
+  <button id="start">DEPLOY</button>
+  <div id="small">Desktop browser prototype • Best with mouse and keyboard</div>
+</div></div>
+<div id="hud">
+ <div id="top">SCOUT REGIMENT / FIELD EXERCISE</div>
+ <div id="mission">OBJECTIVE: Traverse the district and eliminate 3 Titans.</div>
+ <div id="stats">TITANS: <span id="kills">0</span> / 3<br>GAS: <span id="gas">100</span>%</div>
+ <div id="cross">+</div><div id="hint">WASD move · Mouse look · Click grapple · E slash</div><div id="toast"></div>
+</div>
+<div id="mobile">
+ <div id="stick"><div id="knob"></div></div>
+ <button class="mbtn" id="jump">JUMP</button>
+ <button class="mbtn" id="boost">BOOST</button>
+ <button class="mbtn" id="hook1">HOOK 1</button>
+ <button class="mbtn" id="hook2">HOOK 2</button>
+ <button class="mbtn" id="slash">SLASH</button>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb7c5);
+scene.fog = new THREE.Fog(0x9bb7c5, 75, 250);
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, .1, 500);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x5b5144,2.0));
+const sun=new THREE.DirectionalLight(0xffe5c2,2.3); sun.position.set(-50,90,40); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+
+const mat=(c,rough=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const groundMat=mat(0x68766b), stone=mat(0x9b9586), roof=mat(0x574f49), wood=mat(0x6c5140), dark=mat(0x27333b), cloak=mat(0x526d62), skin=mat(0xd0a17f), titanSkin=mat(0xb78b72);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-.12; ground.receiveShadow=true; scene.add(ground);
+
+// City blocks
+const buildings=[];
+function building(x,z,w,h,d){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stone); body.position.y=h/2; body.castShadow=true; body.receiveShadow=true; g.add(body);
+ const r=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,Math.min(4,h*.18),4),roof); r.rotation.y=Math.PI/4; r.position.y=h+Math.min(2,h*.09); r.castShadow=true; g.add(r);
+ for(let yy=3;yy<h-1;yy+=3.4) for(let xx=-w/2+1.3;xx<w/2-0.6;xx+=2.5){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.8,1.15,.08),mat(0x344d59,.4)); win.position.set(xx,yy,d/2+.045); g.add(win);
+  const win2=win.clone(); win2.position.z=-d/2-.045; g.add(win2);
+ }
+ g.position.set(x,0,z); scene.add(g); buildings.push({x,z,w,h,d});
+}
+for(let x=-70;x<=70;x+=24) for(let z=-70;z<=70;z+=24){
+ if(Math.abs(x)<20&&Math.abs(z)<20) continue;
+ building(x+(Math.random()-.5)*5,z+(Math.random()-.5)*5,10+Math.random()*5,12+Math.random()*22,10+Math.random()*5);
+}
+// Wall in distance
+const wall=new THREE.Mesh(new THREE.BoxGeometry(220,28,7),mat(0xb8b3a5)); wall.position.set(0,14,-112); wall.castShadow=true; scene.add(wall);
+for(let x=-108;x<=108;x+=12){const mer=new THREE.Mesh(new THREE.BoxGeometry(1.5,3,8),mat(0x817c72));mer.position.set(x,29,-112);scene.add(mer);}
+
+// Player model
+const player=new THREE.Group(); scene.add(player);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.8,1.15,.42),cloak); torso.position.y=1.35; torso.castShadow=true; player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),skin); head.position.y=2.12; player.add(head);
+const legs=[];
+for(const x of [-.23,.23]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.25,.85,.28),dark);leg.position.set(x,.48,0);player.add(leg);legs.push(leg);}
+for(const x of [-.55,.55]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.22,.8,.24),cloak);arm.position.set(x,1.38,0);player.add(arm);}
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.75,.65,.28),wood);pack.position.set(0,1.42,.34);player.add(pack);
+player.position.set(0,1,0);
+
+const titans=[];
+function titan(x,z,s=1){
+ const g=new THREE.Group(); const tm=titanSkin;
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.75*s,2.2*s,5,10),tm); body.position.y=2.25*s; body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.58*s,14,12),tm);head.position.y=4.05*s;g.add(head);
+ for(const side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.24*s,1.6*s,4,8),tm);arm.position.set(side*1.05*s,2.35*s,0);arm.rotation.z=side*.18;g.add(arm);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.3*s,1.4*s,4,8),tm);leg.position.set(side*.4*s,.65*s,0);g.add(leg);
+ }
+ const face=new THREE.Mesh(new THREE.BoxGeometry(.42*s,.09*s,.06),mat(0x34231f));face.position.set(0,4.12*s,.52*s);g.add(face);
+ g.position.set(x,0,z);scene.add(g); titans.push({group:g,alive:true,speed:.7+Math.random()*.35});
+}
+titan(-27,-24,1.35);titan(31,-40,1.55);titan(42,22,1.2);titan(-42,42,1.45);titan(7,-70,1.8);
+
+const keys={};let locked=false,started=false,yaw=0,pitch=-.12,vel=new THREE.Vector3(),gas=100,kills=0;
+const grapples=[null,null], ropes=[];
+for(let i=0;i<2;i++){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xe0e8e8}));scene.add(line);ropes.push(line);}
+const toast=document.getElementById('toast');
+function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity=0,1400);}
+const touchMode = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window);
+if(touchMode){document.getElementById('mobile').style.display='block';document.getElementById('hint').textContent='Joystick: move · Drag screen: look · Hook buttons: grapple';}
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('intro').style.display='none';if(!touchMode)renderer.domElement.requestPointerLock();say('DEPLOYED — find the Titans');};
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-.85,Math.min(.55,pitch));});
+let stickVec={x:0,y:0},lookTouch=null;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max;}stickVec={x:dx/max,y:dy/max};knob.style.transform=`translate(${dx}px,${dy}px)`;}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);setStick(e);});
+stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))setStick(e);});
+function releaseStick(){stickVec={x:0,y:0};knob.style.transform='translate(0,0)';}
+stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+renderer.domElement.addEventListener('pointerdown',e=>{if(!touchMode||!started||e.pointerType!=='touch')return;lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointermove',e=>{if(!lookTouch||lookTouch.id!==e.pointerId)return;const dx=e.clientX-lookTouch.x,dy=e.clientY-lookTouch.y;lookTouch.x=e.clientX;lookTouch.y=e.clientY;yaw-=dx*.006;pitch=Math.max(-.85,Math.min(.55,pitch-dy*.005));});
+renderer.domElement.addEventListener('pointerup',()=>lookTouch=null);renderer.domElement.addEventListener('pointercancel',()=>lookTouch=null);
+function holdButton(id,code){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[code]=true;});const up=()=>keys[code]=false;b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);}
+holdButton('jump','Space');holdButton('boost','ShiftLeft');
+function hookButton(id,index){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();grapple(index);});b.addEventListener('pointerup',()=>grapples[index]=null);b.addEventListener('pointercancel',()=>grapples[index]=null);}
+hookButton('hook1',0);hookButton('hook2',1);document.getElementById('slash').addEventListener('pointerdown',e=>{e.preventDefault();slash();});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+function aimDir(){return new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).normalize();}
+const raycaster=new THREE.Raycaster();
+function grapple(index){
+ const dir=aimDir();raycaster.set(camera.position,dir);
+ const targets=[...buildings.map(b=>null).filter(Boolean),...scene.children.filter(o=>o.userData.grapple)];
+ // raycast building meshes and wall; grapple to a point in the aimed direction
+ const hits=raycaster.intersectObjects(scene.children,true).filter(h=>h.object!==player&&h.object!==ground);
+ if(hits.length){const p=hits[0].point;if(p.distanceTo(player.position)<100){grapples[index]=p;gas=Math.max(0,gas-2);say('HOOK SET');}}
+}
+document.addEventListener('mousedown',e=>{if(!started||!locked)return;if(e.button===0)grapple(0);if(e.button===2)grapple(1);});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('mouseup',e=>{if(e.button===0)grapples[0]=null;if(e.button===2)grapples[1]=null;});
+document.addEventListener('keydown',e=>{if(e.code==='KeyE'&&started)slash();});
+function slash(){
+ let target=null,dist=6;
+ for(const t of titans){if(!t.alive)continue;const d=t.group.position.distanceTo(player.position);if(d<dist){dist=d;target=t;}}
+ if(target){target.alive=false;scene.remove(target.group);kills++;document.getElementById('kills').textContent=kills;say('TITAN ELIMINATED');if(kills>=3)document.getElementById('mission').textContent='OBJECTIVE COMPLETE: District secured. Keep exploring.';}
+ else say('GET CLOSER TO A TITAN');
+}
+function update(dt){
+ if(!started)return;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);move.addScaledVector(forward,-stickVec.y).addScaledVector(right,stickVec.x);if(move.lengthSq())move.normalize();
+ const boosting=keys.ShiftLeft||keys.ShiftRight;
+ let accel=move.multiplyScalar(boosting&&gas>0?24:10);
+ vel.x+=accel.x*dt;vel.z+=accel.z*dt;
+ if(keys.Space&&player.position.y<2.2)vel.y+=15*dt;
+ if(boosting&&gas>0&&move.lengthSq()>0){vel.addScaledVector(forward,20*dt);gas=Math.max(0,gas-13*dt);}
+ let active=0;
+ for(let i=0;i<2;i++)if(grapples[i]){active++;const delta=grapples[i].clone().sub(player.position);const d=delta.length();if(d>2)vel.addScaledVector(delta.normalize(),(22+Math.min(d,40)*.35)*dt);if(d<3)grapples[i]=null;}
+ if(active)gas=Math.max(0,gas-5*dt);else gas=Math.min(100,gas+7*dt);
+ vel.y-=19*dt;vel.multiplyScalar(Math.pow(.985,dt*60));
+ player.position.addScaledVector(vel,dt);
+ if(player.position.y<1){player.position.y=1;vel.y=Math.max(0,vel.y);}
+ player.position.x=Math.max(-100,Math.min(100,player.position.x));player.position.z=Math.max(-100,Math.min(100,player.position.z));
+ player.rotation.y=yaw;
+ const camTarget=player.position.clone().add(new THREE.Vector3(0,1.5,0));
+ const camOffset=new THREE.Vector3(Math.sin(yaw)*7,3.1,Math.cos(yaw)*7);
+ camera.position.lerp(camTarget.clone().add(camOffset),1-Math.pow(.001,dt));camera.lookAt(camTarget.clone().add(aimDir().multiplyScalar(8)));
+ for(let i=0;i<2;i++){if(grapples[i]){ropes[i].visible=true;ropes[i].geometry.setFromPoints([player.position.clone().add(new THREE.Vector3(i?-.45:.45,1.5,0)),grapples[i]]);}else ropes[i].visible=false;}
+ for(const t of titans){if(!t.alive)continue;const d=player.position.clone().sub(t.group.position);d.y=0;if(d.length()>3){d.normalize();t.group.position.addScaledVector(d,t.speed*dt);t.group.lookAt(player.position.x,0,player.position.z);}if(t.group.position.distanceTo(player.position)<2.1){vel.add(d.normalize().multiplyScalar(7*dt));}}
+ document.getElementById('gas').textContent=Math.round(gas);
+}
+let prev=performance.now();function loop(now){const dt=Math.min((now-prev)/1000,.04);prev=now;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop);}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
